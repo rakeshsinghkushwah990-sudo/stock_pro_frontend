@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-up: #10a37f;
+  --color-down: #e5484d;
+}
+
+:root {
+  color-scheme: dark;
+}

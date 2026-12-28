@@ -1,0 +1,22 @@
+const number = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+const whole = new Intl.NumberFormat('en-IN')
+
+export const formatPrice = (value) => number.format(value)
+export const formatMoney = (value) =>
+  `${value < 0 ? '−' : ''}₹${number.format(Math.abs(value))}`
+export const formatQuantity = (value) => whole.format(value)
+export const formatTime = (ms) =>
+  new Date(ms).toLocaleTimeString('en-IN', { hour12: false })
+
+const sign = (value) => (value > 0 ? '+' : value < 0 ? '−' : '')
+
+export const formatChange = (value) =>
+  `${sign(value)}${number.format(Math.abs(value))}`
+export const formatPercent = (value) =>
+  `${sign(value)}${Math.abs(value).toFixed(2)}%`
+
+export const changeColor = (value) =>
+  value > 0 ? 'text-up' : value < 0 ? 'text-down' : 'text-neutral-400'
