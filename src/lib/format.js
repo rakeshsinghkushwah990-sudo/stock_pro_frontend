@@ -1,3 +1,5 @@
+export const round = (value) => Math.round(value * 100) / 100
+
 const number = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -20,3 +22,9 @@ export const formatPercent = (value) =>
 
 export const changeColor = (value) =>
   value > 0 ? 'text-up' : value < 0 ? 'text-down' : 'text-neutral-400'
+
+const compact = new Intl.NumberFormat('en-IN', {
+  notation: 'compact',
+  maximumFractionDigits: 2,
+})
+export const formatCompact = (value) => compact.format(value)

@@ -1,13 +1,35 @@
 # Stock Pro
 
-A black-themed paper trading terminal built with React, Vite, Tailwind CSS and
-[Lightweight Charts](https://www.tradingview.com/lightweight-charts/).
+A dark stock charting terminal built with React, Redux Toolkit, Vite, Tailwind
+CSS and [Lightweight Charts](https://www.tradingview.com/lightweight-charts/).
 
 ```
 npm install
 npm run dev
 ```
 
-- The stock list comes from `GET https://stock-pro-25tk.onrender.com/api/stocks` (`src/api.js`).
-- Prices, volume and the order book are **simulated** (`src/lib/market.js`), because the API doesn't provide them.
-- Orders, positions and cash are kept in memory (`src/lib/terminal.js`) and reset on refresh.
+## Data
+
+- **Stock list:** `GET https://stock-pro-25tk.onrender.com/api/stocks`. To add a
+  stock, send `{"symbol", "name", "sector"}` to `POST /api/stocks`.
+- **Prices and candles:** `GET /api/history` on the backend at
+  `http://127.0.0.1:8000` (set in `src/services/backend.js`). It needs a Breeze
+  session: select **Session ID** in the top bar to save one.
+- **Order book:** simulated. The API doesn't provide one.
+
+The API has 1-minute, 5-minute, 30-minute and daily candles. The app builds the
+others from them (`src/services/chartService.js`):
+
+| API candles | Trading days | Used for |
+| --- | --- | --- |
+| 1minute | 10 | 1m, 3m |
+| 5minute | 100 | 5m, 10m, 15m |
+| 30minute | 250 | 30m, 1H, 2H, 4H |
+| 1day | 1250, or 250 if the API refuses | 1D, 1W, 1M |
+
+Between 9:15 AM and 3:30 PM on weekdays, the chart updates every 15 seconds.
+
+## Saved in the browser
+
+Watchlists, indicators, chart type, candle length and sidebar width are kept in
+localStorage. Paper trading (`src/lib/terminal.js`) resets on refresh.

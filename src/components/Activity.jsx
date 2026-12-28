@@ -18,10 +18,10 @@ function Side({ side }) {
 
 // The first column is left-aligned and the rest are right-aligned.
 function Table({ columns, rows, empty }) {
-  if (rows.length === 0) return <p className="p-4 text-neutral-400">{empty}</p>
+  if (rows.length === 0) return <p className="px-4 py-3 text-neutral-400">{empty}</p>
   return (
-    <table className="w-full text-xs whitespace-nowrap">
-      <thead className="sticky top-0 bg-black text-neutral-400">
+    <table className="w-full whitespace-nowrap">
+      <thead className="sticky top-0 bg-black text-xs text-neutral-400">
         <tr>
           {columns.map((column) => (
             <th
@@ -33,9 +33,9 @@ function Table({ columns, rows, empty }) {
           ))}
         </tr>
       </thead>
-      <tbody className="font-mono tabular-nums">
+      <tbody className="tabular-nums">
         {rows.map(({ id, cells }) => (
-          <tr key={id} className="border-t border-neutral-900">
+          <tr key={id} className="hover:bg-neutral-950">
             {cells.map((cell, index) => (
               <td
                 key={columns[index]}
@@ -63,12 +63,12 @@ function Activity({ state, onCancel }) {
   return (
     <section
       aria-label="Account activity"
-      className="flex min-h-48 min-w-0 flex-col bg-black lg:min-h-0"
+      className="flex min-h-48 min-w-0 flex-col border-t border-neutral-800"
     >
       <div
         role="group"
         aria-label="Show"
-        className="flex gap-1 border-b border-neutral-800 px-2"
+        className="flex gap-5 px-4 pt-3 pb-1"
       >
         {tabs.map(([id, label]) => (
           <button
@@ -76,7 +76,7 @@ function Activity({ state, onCancel }) {
             type="button"
             aria-pressed={id === tab}
             onClick={() => setTab(id)}
-            className="cursor-pointer border-b-2 border-transparent px-2 py-2.5 text-xs text-neutral-400 hover:text-white aria-pressed:border-white aria-pressed:text-white"
+            className="cursor-pointer py-1 text-neutral-400 hover:text-white aria-pressed:font-medium aria-pressed:text-white"
           >
             {label}
           </button>
@@ -117,7 +117,7 @@ function Activity({ state, onCancel }) {
                 <button
                   type="button"
                   onClick={() => onCancel(order.id)}
-                  className="cursor-pointer font-sans text-neutral-200 underline underline-offset-2 hover:text-white"
+                  className="cursor-pointer text-neutral-200 underline underline-offset-2 hover:text-white"
                 >
                   Cancel order
                 </button>,

@@ -8,3 +8,16 @@
 :root {
   color-scheme: dark;
 }
+
+/* The quantity and price fields don't need the browser's up/down arrows. */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #404040 transparent;
+}

@@ -1,10 +1,9 @@
-import { advance, createHistory, getQuote, round } from './market.js'
+import { round } from './format.js'
 
 export const STARTING_CASH = 1000000
 
 export const initialState = {
-  stocks: [],
-  candles: {},
+  quotes: {}, // symbol -> latest quote
   cash: STARTING_CASH,
   realised: 0,
   positions: {}, // symbol -> { quantity, averagePrice }
@@ -32,7 +31,7 @@ export function getAvailableShares(state, symbol) {
 
 export function getHoldings(state) {
   return Object.entries(state.positions).map(([symbol, position]) => {
-    const { last } = getQuote(state.candles[symbol])
+    const { last } = state.quotes[symbol]
     return {
       symbol,
       ...position,
@@ -69,7 +68,7 @@ export function checkOrder(state, order) {
   const price =
     order.type === 'limit'
       ? order.price
-      : getQuote(state.candles[order.symbol]).ask
+      : state.quotes[order.symbol].ask
   return round(price * order.quantity) > getAvailableCash(state)
     ? 'Not enough cash for this order.'
     : null
@@ -109,27 +108,11 @@ function fill(state, order, price, time) {
 
 export function reducer(state, action) {
   switch (action.type) {
-    case 'loaded': {
-      const candles = {}
-      for (const { symbol } of action.stocks) {
-        candles[symbol] = createHistory(symbol, action.now)
-      }
-      return { ...state, stocks: action.stocks, candles }
-    }
-
-    case 'tick': {
-      const candles = {}
-      for (const symbol of Object.keys(state.candles)) {
-        candles[symbol] = advance(
-          state.candles[symbol],
-          symbol,
-          action.now,
-          action.seed,
-        )
-      }
-      let next = { ...state, candles }
+    case 'quotes': {
+      const quotes = { ...state.quotes, ...action.quotes }
+      let next = { ...state, quotes }
       for (const order of state.openOrders) {
-        const price = getFillPrice(order, getQuote(candles[order.symbol]))
+        const price = getFillPrice(order, quotes[order.symbol])
         if (price === null) continue
         next = fill(next, order, price, action.now)
         next.openOrders = next.openOrders.filter(({ id }) => id !== order.id)
@@ -141,7 +124,7 @@ export function reducer(state, action) {
       if (checkOrder(state, action.order)) return state
       const order = { ...action.order, id: state.nextId, time: action.now }
       const next = { ...state, nextId: state.nextId + 1 }
-      const price = getFillPrice(order, getQuote(state.candles[order.symbol]))
+      const price = getFillPrice(order, state.quotes[order.symbol])
       return price === null
         ? { ...next, openOrders: [order, ...state.openOrders] }
         : fill(next, order, price, action.now)
