@@ -1,6 +1,6 @@
 const BACKEND_URL = 'http://127.0.0.1:8000/api'
 
-// Calls the backend and returns its JSON. Throws an Error whose message can be
+// Calls the backend and returns its JSON, or null if there is none to return. Throws an Error whose message can be
 // shown to the user, with `status` set unless the backend couldn't be reached.
 export async function request(path, { timeout = 30000, ...options } = {}) {
   let response
@@ -17,6 +17,7 @@ export async function request(path, { timeout = 30000, ...options } = {}) {
       { cause: failure },
     )
   }
+  if (response.status === 204) return null
   const body = await response.json().catch(() => null)
   if (response.ok && body) return body
 

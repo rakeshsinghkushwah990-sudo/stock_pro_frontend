@@ -7,25 +7,30 @@ import {
   selectQuote,
   stockSelected,
 } from '../store/stockSlice'
-import { selectActiveWatchlist } from '../store/watchlistSlice'
+import {
+  loadWatchlist,
+  selectStockName,
+  selectWatchedSymbols,
+} from '../store/watchlistSlice'
 import { isOutdated, now } from '../utils/chartHelpers'
 
 const ALL_EVERY = 5 * 60 // seconds
 const SELECTED_EVERY = 30
 
-// Loads the stock list once. While the market is open, refreshes the selected
+// Loads the stock list and watchlist once. While the market is open, refreshes the selected
 // stock's price often and the others less often.
 export function useStockLoader() {
   const dispatch = useDispatch()
   const items = useSelector((state) => state.stocks.items)
   const selected = useSelector((state) => state.stocks.selected)
   const sessionCount = useSelector((state) => state.stocks.sessionCount)
-  const watched = useSelector(selectActiveWatchlist).symbols
+  const watched = useSelector(selectWatchedSymbols)
   const selectedRef = useRef(selected)
   const watchedRef = useRef(watched)
 
   useEffect(() => {
     dispatch(loadStocks())
+    dispatch(loadWatchlist())
   }, [dispatch])
 
   // A watchlist can hold stocks that are no longer in the API's list.
@@ -70,13 +75,11 @@ export function useStockLoader() {
 export function useSelectedStock() {
   const dispatch = useDispatch()
   const symbol = useSelector((state) => state.stocks.selected)
-  const stock = useSelector((state) =>
-    state.stocks.items.find((item) => item.symbol === symbol),
-  )
+  const name = useSelector(selectStockName(symbol))
   const quote = useSelector(selectQuote(symbol))
   const select = useCallback(
     (next) => dispatch(stockSelected(next)),
     [dispatch],
   )
-  return { symbol, name: stock?.name ?? symbol, quote, select }
+  return { symbol, name, quote, select }
 }

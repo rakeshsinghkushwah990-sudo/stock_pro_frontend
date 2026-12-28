@@ -29,7 +29,7 @@ function SortHeader({ label, field, sort, onSort }) {
 
 function StockList({ selected, onSelect }) {
   const dispatch = useDispatch()
-  const { active, toggle } = useWatchlist()
+  const { symbols: watched, toggle } = useWatchlist()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState({ field: null, direction: 'none' })
   const status = useSelector((state) => state.stocks.status)
@@ -96,8 +96,7 @@ function StockList({ selected, onSelect }) {
                   symbol={symbol}
                   name={name}
                   selected={symbol === selected}
-                  watched={active.symbols.includes(symbol)}
-                  listName={active.name}
+                  watched={watched.includes(symbol)}
                   onSelect={onSelect}
                   onToggle={toggle}
                 />

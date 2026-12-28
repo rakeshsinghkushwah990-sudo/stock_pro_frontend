@@ -15,13 +15,12 @@ function StockRow({
   detailed = false,
   selected,
   watched,
-  listName,
   onSelect,
   onToggle,
 }) {
   const quote = useSelector(selectQuote(symbol))
   const color = quote && changeColor(quote.change)
-  const action = watched ? `Remove from ${listName}` : `Add to ${listName}`
+  const action = watched ? 'Remove from watchlist' : 'Add to watchlist'
 
   return (
     <tr

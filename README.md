@@ -29,7 +29,14 @@ others from them (`src/services/chartService.js`):
 
 Between 9:15 AM and 3:30 PM on weekdays, the chart updates every 15 seconds.
 
+## Pages
+
+- **Chart** (`#/`): the chart, stock list and paper trading.
+- **Watchlist** (`#/watchlist`): add stocks from the stock list, remove them, and see when
+  each was added and how many days ago. Saved in the backend with
+  `GET`, `POST` and `DELETE /api/watchlist`.
+
 ## Saved in the browser
 
-Watchlists, indicators, chart type, candle length and sidebar width are kept in
+Indicators, chart type, candle length and sidebar width are kept in
 localStorage. Paper trading (`src/lib/terminal.js`) resets on refresh.

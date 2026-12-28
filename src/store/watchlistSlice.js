@@ -1,64 +1,113 @@
-import { createSlice, nanoid } from '@reduxjs/toolkit'
-import { readStorage, writeStorage } from '../lib/storage.js'
+import {
+  createAsyncThunk,
+  createSelector,
+  createSlice,
+} from '@reduxjs/toolkit'
+import {
+  addWatchlistStock,
+  fetchWatchlist,
+  removeWatchlistStock,
+} from '../services/watchlistService.js'
 
-const STORAGE_KEY = 'stock-pro:watchlists'
+export const loadWatchlist = createAsyncThunk(
+  'watchlist/load',
+  fetchWatchlist,
+  { condition: (_, { getState }) => getState().watchlist.status !== 'loading' },
+)
 
-const createList = (name) => ({ id: nanoid(), name, symbols: [] })
-
-function loadWatchlists() {
-  const saved = readStorage(STORAGE_KEY)
-  const lists = Array.isArray(saved?.lists)
-    ? saved.lists.filter(
-        (list) =>
-          list?.id && typeof list.name === 'string' && Array.isArray(list.symbols),
-      )
-    : []
-  if (lists.length === 0) lists.push(createList('My watchlist'))
-  const active = lists.find(({ id }) => id === saved?.activeId) ?? lists[0]
-  return { lists, activeId: active.id }
+// Ignores a second click while the first is still being saved.
+const notSaving = {
+  condition: (symbol, { getState }) => !getState().watchlist.saving[symbol],
 }
+export const addToWatchlist = createAsyncThunk(
+  'watchlist/add',
+  async (symbol, { dispatch }) => {
+    try {
+      return await addWatchlistStock(symbol)
+    } catch (failure) {
+      // Already there, so the list shown here is out of date.
+      if (failure.status === 409) dispatch(loadWatchlist())
+      throw failure
+    }
+  },
+  notSaving,
+)
+export const removeFromWatchlist = createAsyncThunk(
+  'watchlist/remove',
+  removeWatchlistStock,
+  notSaving,
+)
 
-export const saveWatchlists = (state) => writeStorage(STORAGE_KEY, state)
-
-const getActive = (state) => state.lists.find(({ id }) => id === state.activeId)
+const isChange = (kind) => (action) =>
+  [addToWatchlist, removeFromWatchlist].some((thunk) =>
+    thunk[kind].match(action),
+  )
 
 const watchlistSlice = createSlice({
-  name: 'watchlists',
-  initialState: loadWatchlists,
+  name: 'watchlist',
+  initialState: {
+    status: 'idle',
+    items: [], // { symbol, name, addedAt }, newest first
+    saving: {}, // symbol -> true while it's being added or removed
+    error: null, // why the last load, add or remove failed
+    removing: null, // the symbol that RemoveStockDialog is asking about
+  },
   reducers: {
-    watchlistCreated(state, action) {
-      const list = createList(action.payload)
-      state.lists.push(list)
-      state.activeId = list.id
+    removalAsked(state, { payload }) {
+      state.removing = payload
     },
-    watchlistRenamed(state, action) {
-      getActive(state).name = action.payload
+    removalClosed(state) {
+      state.removing = null
     },
-    watchlistDeleted(state) {
-      if (state.lists.length === 1) return
-      state.lists = state.lists.filter(({ id }) => id !== state.activeId)
-      state.activeId = state.lists[0].id
-    },
-    watchlistSelected(state, action) {
-      state.activeId = action.payload
-    },
-    // Adds the stock to the active watchlist, or removes it if it's there.
-    symbolToggled(state, action) {
-      const list = getActive(state)
-      const index = list.symbols.indexOf(action.payload)
-      if (index < 0) list.symbols.push(action.payload)
-      else list.symbols.splice(index, 1)
-    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(loadWatchlist.pending, (state) => {
+        state.status = 'loading'
+        state.error = null
+      })
+      .addCase(loadWatchlist.fulfilled, (state, { payload }) => {
+        state.status = 'ready'
+        state.items = payload
+      })
+      .addCase(loadWatchlist.rejected, (state, { error }) => {
+        state.status = 'error'
+        state.error = error.message
+      })
+      .addCase(addToWatchlist.fulfilled, (state, { payload }) => {
+        state.items = [
+          payload,
+          ...state.items.filter(({ symbol }) => symbol !== payload.symbol),
+        ]
+      })
+      .addCase(removeFromWatchlist.fulfilled, (state, { meta }) => {
+        state.items = state.items.filter(({ symbol }) => symbol !== meta.arg)
+      })
+      .addMatcher(isChange('pending'), (state, { meta }) => {
+        state.saving[meta.arg] = true
+        state.error = null
+      })
+      .addMatcher(isChange('fulfilled'), (state, { meta }) => {
+        delete state.saving[meta.arg]
+      })
+      .addMatcher(isChange('rejected'), (state, { meta, error }) => {
+        if (meta.condition) return // never started
+        delete state.saving[meta.arg]
+        state.error = error.message
+      })
   },
 })
 
-export const {
-  watchlistCreated,
-  watchlistRenamed,
-  watchlistDeleted,
-  watchlistSelected,
-  symbolToggled,
-} = watchlistSlice.actions
+export const { removalAsked, removalClosed } = watchlistSlice.actions
 export default watchlistSlice.reducer
 
-export const selectActiveWatchlist = (state) => getActive(state.watchlists)
+export const selectWatchedSymbols = createSelector(
+  (state) => state.watchlist.items,
+  (items) => items.map(({ symbol }) => symbol),
+)
+
+// The stock list's name for a stock, or else the watchlist's.
+export const selectStockName = (symbol) => (state) =>
+  [...state.stocks.items, ...state.watchlist.items].find(
+    (item) => item.symbol === symbol,
+  )?.name ?? symbol
