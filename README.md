@@ -10,10 +10,12 @@ npm run dev
 
 ## Data
 
-- **Stock list:** `GET https://stock-pro-25tk.onrender.com/api/stocks`. To add a
+Everything comes from `https://stock-pro-25tk.onrender.com`, set as `BASE_URL` in
+`src/services/backend.js`.
+
+- **Stock list:** `GET /api/stocks`. To add a
   stock, send `{"symbol", "name", "sector"}` to `POST /api/stocks`.
-- **Prices and candles:** `GET /api/history` on the backend at
-  `http://127.0.0.1:8000` (set in `src/services/backend.js`). It needs a Breeze
+- **Prices and candles:** `GET /api/history` from ICICI Breeze. It needs a Breeze
   session: select **Session ID** in the top bar to save one.
 - **Order book:** simulated. The API doesn't provide one.
 

@@ -1,18 +1,11 @@
 import { round } from '../lib/format.js'
+import { request } from './backend.js'
 import { fetchHistory } from './historyService.js'
 
-const API_URL = 'https://stock-pro-25tk.onrender.com/api'
-const TIMEOUT = 90000 // the server can take about a minute to wake up
 const TICK_SIZE = 0.05
 
 // Returns [{ symbol, name, sector }].
-export async function fetchStocks() {
-  const response = await fetch(`${API_URL}/stocks`, {
-    signal: AbortSignal.timeout(TIMEOUT),
-  })
-  if (!response.ok) throw new Error(`Stock list failed (${response.status}).`)
-  return response.json()
-}
+export const fetchStocks = () => request('/stocks')
 
 // The API has no search endpoint, so this searches the loaded list.
 export function searchStocks(stocks, query) {

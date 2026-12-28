@@ -1,7 +1,5 @@
 import { request } from './backend.js'
 
-const TIMEOUT = 60000 // checking a symbol can be slow after the backend restarts
-
 const toItem = ({ symbol, company_name, added_at }) => ({
   symbol,
   name: company_name,
@@ -20,7 +18,6 @@ export async function addWatchlistStock(symbol) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ symbol }),
-      timeout: TIMEOUT,
     }),
   )
 }
