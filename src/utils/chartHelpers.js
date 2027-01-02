@@ -56,6 +56,11 @@ function getLastChange(time) {
   return Math.min(time, day + SESSION_END * 60)
 }
 
+export function isMarketOpen() {
+  const time = now()
+  return getLastChange(time) === time
+}
+
 // Whether prices loaded at `updatedAt` may have changed since.
 export const isOutdated = (updatedAt, maxAge = 10) =>
   getLastChange(now()) > updatedAt + maxAge

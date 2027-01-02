@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   loadMissingQuotes,
@@ -25,23 +25,32 @@ export function useStockLoader() {
   const selected = useSelector((state) => state.stocks.selected)
   const sessionCount = useSelector((state) => state.stocks.sessionCount)
   const watched = useSelector(selectWatchedSymbols)
-  const selectedRef = useRef(selected)
-  const watchedRef = useRef(watched)
+  // Everything with a price on screen, starting with the selected stock. A
+  // watchlist can hold stocks that are no longer in the API's list.
+  const symbols = useMemo(
+    () => [
+      ...new Set([
+        ...(selected ? [selected] : []),
+        ...items.map(({ symbol }) => symbol),
+        ...watched,
+      ]),
+    ],
+    [items, selected, watched],
+  )
+  const symbolsRef = useRef(symbols)
 
   useEffect(() => {
     dispatch(loadStocks())
     dispatch(loadWatchlist())
   }, [dispatch])
 
-  // A watchlist can hold stocks that are no longer in the API's list.
+  // This effect must stay above the ones that read symbolsRef.
   useEffect(() => {
-    watchedRef.current = watched
-    dispatch(loadMissingQuotes(watched))
-  }, [dispatch, watched, sessionCount])
+    symbolsRef.current = symbols
+    dispatch(loadMissingQuotes(symbols))
+  }, [dispatch, symbols])
 
-  // This effect must stay above the next one, which reads selectedRef.
   useEffect(() => {
-    selectedRef.current = selected
     if (!selected) return
     let updatedAt = now()
     const timer = setInterval(() => {
@@ -53,23 +62,16 @@ export function useStockLoader() {
   }, [dispatch, selected])
 
   useEffect(() => {
-    if (items.length === 0) return
-    const load = () => {
-      // The selected stock first, since it's the one being looked at.
-      const symbols = new Set([
-        selectedRef.current,
-        ...items.map(({ symbol }) => symbol),
-        ...watchedRef.current,
-      ])
-      dispatch(loadQuotes([...symbols]))
-      return now()
-    }
-    let updatedAt = load()
+    let updatedAt = now()
+    // With a new Breeze session, prices that failed before can load.
+    if (sessionCount > 0) dispatch(loadQuotes(symbolsRef.current))
     const timer = setInterval(() => {
-      if (isOutdated(updatedAt, ALL_EVERY)) updatedAt = load()
+      if (!isOutdated(updatedAt, ALL_EVERY)) return
+      updatedAt = now()
+      dispatch(loadQuotes(symbolsRef.current))
     }, 15000)
     return () => clearInterval(timer)
-  }, [dispatch, items, sessionCount])
+  }, [dispatch, sessionCount])
 }
 
 export function useSelectedStock() {

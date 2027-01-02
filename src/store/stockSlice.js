@@ -1,11 +1,17 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { fetchStockPrice, fetchStocks } from '../services/stockService.js'
+import {
+  createStock,
+  fetchStockPrice,
+  fetchStocks,
+} from '../services/stockService.js'
 
 export const loadStocks = createAsyncThunk(
   'stocks/load',
   fetchStocks,
   { condition: (_, { getState }) => getState().stocks.status !== 'loading' },
 )
+
+export const addStock = createAsyncThunk('stocks/add', createStock)
 
 // Loads prices two at a time, because Breeze limits requests per minute.
 const PARALLEL = 2
@@ -29,10 +35,16 @@ export const loadQuotes = createAsyncThunk(
   },
 )
 
-export const loadMissingQuotes = (symbols) => (dispatch, getState) => {
+const loading = new Set() // so that one price isn't requested twice at once
+export const loadMissingQuotes = (symbols) => async (dispatch, getState) => {
   const { quotes } = getState().stocks
-  const missing = symbols.filter((symbol) => !quotes[symbol])
-  if (missing.length > 0) dispatch(loadQuotes(missing))
+  const missing = symbols.filter(
+    (symbol) => !quotes[symbol] && !loading.has(symbol),
+  )
+  if (missing.length === 0) return
+  missing.forEach((symbol) => loading.add(symbol))
+  await dispatch(loadQuotes(missing))
+  missing.forEach((symbol) => loading.delete(symbol))
 }
 
 const stockSlice = createSlice({
@@ -67,6 +79,13 @@ const stockSlice = createSlice({
       })
       .addCase(loadStocks.rejected, (state) => {
         state.status = 'error'
+      })
+      .addCase(addStock.fulfilled, (state, { payload }) => {
+        state.items = [
+          ...state.items.filter(({ symbol }) => symbol !== payload.symbol),
+          payload,
+        ].sort((a, b) => (a.symbol < b.symbol ? -1 : 1))
+        state.selected ??= payload.symbol
       })
   },
 })

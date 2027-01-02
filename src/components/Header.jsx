@@ -4,7 +4,9 @@ import StockFinder from './StockSidebar/StockFinder'
 
 const LINKS = [
   { page: 'chart', href: '#/', label: 'Chart' },
+  { page: 'quick', href: '#/quick-chart', label: 'Quick chart' },
   { page: 'watchlist', href: '#/watchlist', label: 'Watchlist' },
+  { page: 'alerts', href: '#/alerts', label: 'Alerts' },
 ]
 
 function Header({

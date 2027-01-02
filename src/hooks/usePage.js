@@ -2,7 +2,11 @@ import { useSyncExternalStore } from 'react'
 
 // The page is kept in the address after #, so links, refresh and Back all work
 // without a server that knows about each page.
-const PAGES = { '#/watchlist': 'watchlist' }
+const PAGES = {
+  '#/quick-chart': 'quick',
+  '#/watchlist': 'watchlist',
+  '#/alerts': 'alerts',
+}
 
 function subscribe(listener) {
   window.addEventListener('hashchange', listener)

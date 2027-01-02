@@ -4,8 +4,24 @@ import { fetchHistory } from './historyService.js'
 
 const TICK_SIZE = 0.05
 
-// Returns [{ symbol, name, sector }].
+// Returns [{ id, symbol, name, sector }].
 export const fetchStocks = () => request('/stocks')
+
+// Looks up an NSE symbol. Returns { symbol, name }, or throws if there's none.
+export async function findStock(symbol) {
+  const query = new URLSearchParams({ symbol })
+  const found = await request(`/stock-code?${query}`)
+  return { symbol: found.symbol, name: found.company_name }
+}
+
+// The backend doesn't check the symbol, and can't delete stocks, so only pass
+// symbols that came from findStock.
+export const createStock = ({ symbol, name, sector }) =>
+  request('/stocks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ symbol, name, sector }),
+  })
 
 // The API has no search endpoint, so this searches the loaded list.
 export function searchStocks(stocks, query) {

@@ -3,6 +3,8 @@ import { shallowEqual, useDispatch, useSelector } from 'react-redux'
 import { useWatchlist } from '../../hooks/useWatchlist'
 import { searchStocks } from '../../services/stockService'
 import { loadStocks } from '../../store/stockSlice'
+import AddStockDialog from '../AddStockDialog'
+import { IconButton } from '../Icon'
 import StockRow from './StockRow'
 import StockSearch from './StockSearch'
 
@@ -31,6 +33,7 @@ function StockList({ selected, onSelect }) {
   const dispatch = useDispatch()
   const { symbols: watched, toggle } = useWatchlist()
   const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
   const [sort, setSort] = useState({ field: null, direction: 'none' })
   const status = useSelector((state) => state.stocks.status)
   const total = useSelector((state) => state.stocks.items.length)
@@ -57,7 +60,18 @@ function StockList({ selected, onSelect }) {
           value={query}
           onChange={setQuery}
         />
+        <IconButton
+          icon="plus"
+          label="Add stock"
+          onClick={() => setAdding(true)}
+        />
       </div>
+      {adding && (
+        <AddStockDialog
+          onAdded={() => setQuery('')}
+          onClose={() => setAdding(false)}
+        />
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {stocks.length > 0 && (
@@ -122,7 +136,7 @@ function StockList({ selected, onSelect }) {
           </div>
         )}
         {status === 'ready' && total === 0 && (
-          <p className="p-3 text-neutral-400">Your API has no stocks yet.</p>
+          <p className="p-3 text-neutral-400">No stocks yet. Select + to add one.</p>
         )}
         {total > 0 && stocks.length === 0 && (
           <p className="p-3 text-neutral-400">No stocks match “{query}”.</p>

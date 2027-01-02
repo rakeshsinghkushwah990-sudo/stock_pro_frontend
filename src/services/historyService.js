@@ -17,14 +17,6 @@ const toBar = ({ datetime, open, high, low, close, volume }) => ({
 // interval: 1minute, 5minute, 30minute or 1day.
 export async function fetchHistory(symbol, interval, days) {
   const query = new URLSearchParams({ symbol, period: `${days}days`, interval })
-  try {
-    const { candles } = await request(`/history?${query}`, { timeout: TIMEOUT })
-    return candles.map(toBar)
-  } catch (failure) {
-    if (failure.status === 503) {
-      failure.message =
-        'Breeze session is missing or expired. Select Session ID at the top right and save a new one.'
-    }
-    throw failure
-  }
+  const { candles } = await request(`/history?${query}`, { timeout: TIMEOUT })
+  return candles.map(toBar)
 }
